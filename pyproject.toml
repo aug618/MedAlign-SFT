@@ -1,0 +1,32 @@
+[project]
+name = "medalign-sft"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    # Pin PyTorch to CUDA 12.8 wheels for reproducibility (Linux/Windows).
+    "torch==2.9.1",
+    "torchvision==0.24.1",
+    "torchaudio==2.9.1",
+    "llamafactory",
+    "modelscope>=1.33.0",
+]
+
+[tool.uv]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+# Official PyTorch CUDA 12.8 (cu128) wheel index (PEP 503 compatible).
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true
+
+[tool.uv.sources]
+# LLaMA-Factory is vendored as a git submodule under third_party/.
+# This lets `uv sync` install it reproducibly from the checked-out repo.
+llamafactory = { path = "third_party/LLaMA-Factory", editable = true }
+
+# Force PyTorch packages to come from the official CUDA 12.8 wheel index.
+torch = [{ index = "pytorch-cu128", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+torchvision = [{ index = "pytorch-cu128", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
+torchaudio = [{ index = "pytorch-cu128", marker = "sys_platform == 'linux' or sys_platform == 'win32'" }]
