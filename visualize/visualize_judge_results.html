@@ -1,0 +1,878 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Judge 结果可视化（JSONL）</title>
+    <style>
+      :root{
+        --bg:#0b1020;
+        --panel: rgba(255,255,255,.06);
+        --panel2: rgba(255,255,255,.08);
+        --text: rgba(255,255,255,.92);
+        --muted: rgba(255,255,255,.66);
+        --line: rgba(255,255,255,.12);
+        --accent:#7aa2ff;
+        --good:#65d6ad;
+        --warn:#ffd166;
+        --bad:#ff6b6b;
+        --shadow: 0 20px 60px rgba(0,0,0,.45);
+      }
+      *{ box-sizing:border-box; }
+      html,body{ height:100%; }
+      body{
+        margin:0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+        background:
+          radial-gradient(1200px 900px at 18% 10%, rgba(122,162,255,.18), transparent 55%),
+          radial-gradient(1000px 800px at 85% 18%, rgba(101,214,173,.12), transparent 50%),
+          radial-gradient(900px 700px at 70% 85%, rgba(255,107,107,.10), transparent 55%),
+          var(--bg);
+        color:var(--text);
+      }
+      code{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+      .wrap{ max-width: 1480px; margin:0 auto; padding: 18px; }
+      .topbar{
+        position: sticky; top: 12px; z-index: 10;
+        display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;
+        padding:14px;
+        border:1px solid var(--line);
+        border-radius:14px;
+        background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.04));
+        box-shadow: var(--shadow);
+        backdrop-filter: blur(10px);
+      }
+      .title{ display:flex; flex-direction:column; gap:2px; min-width: 260px; }
+      .title strong{ font-size:16px; letter-spacing:.2px; }
+      .title span{ font-size:12px; color:var(--muted); }
+      .controls{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+      .btn{
+        border:1px solid var(--line);
+        background: rgba(255,255,255,.06);
+        color:var(--text);
+        padding:8px 10px;
+        border-radius:10px;
+        cursor:pointer;
+        user-select:none;
+        font-size:13px;
+        transition: background .15s ease, border-color .15s ease, transform .05s ease;
+      }
+      .btn:hover{ background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.18); }
+      .btn:active{ transform: translateY(1px); }
+      .btn.primary{ background: rgba(122,162,255,.18); border-color: rgba(122,162,255,.38); }
+      .btn.danger{ background: rgba(255,107,107,.12); border-color: rgba(255,107,107,.26); }
+      .input, .select{
+        border:1px solid var(--line);
+        background: rgba(255,255,255,.06);
+        color:var(--text);
+        padding:8px 10px;
+        border-radius:10px;
+        font-size:13px;
+        outline:none;
+        min-width: 220px;
+      }
+      .input::placeholder{ color: rgba(255,255,255,.45); }
+      .pill{
+        display:inline-flex; align-items:center; gap:6px;
+        padding:6px 10px;
+        border:1px solid var(--line);
+        border-radius:999px;
+        background: rgba(255,255,255,.05);
+        color: var(--muted);
+        font-size:12px;
+      }
+      .pill b{ color:var(--text); }
+
+      .grid{ margin-top: 14px; display:grid; grid-template-columns: 420px 1fr; gap: 14px; align-items: stretch; }
+      @media (max-width: 1080px){ .grid{ grid-template-columns: 1fr; } }
+      .panel{
+        border:1px solid var(--line);
+        border-radius:14px;
+        background: rgba(255,255,255,.05);
+        box-shadow: var(--shadow);
+        overflow:hidden;
+      }
+      .hd{
+        padding:10px 12px;
+        border-bottom:1px solid var(--line);
+        background: rgba(255,255,255,.06);
+        display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;
+      }
+      .bd{ padding: 12px; }
+      .muted{ color: var(--muted); font-size:12px; }
+      .small{ font-size:12px; color: var(--muted); }
+      .mono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+
+      .list{ height: calc(100vh - 175px); overflow:auto; }
+      @media (max-width: 1080px){ .list{ height: 42vh; } }
+      .row{
+        padding: 10px 12px;
+        border-bottom: 1px solid rgba(255,255,255,.07);
+        cursor:pointer;
+        transition: background .12s ease;
+      }
+      .row:hover{ background: rgba(255,255,255,.06); }
+      .row.active{ background: rgba(122,162,255,.12); border-bottom-color: rgba(122,162,255,.22); }
+      .meta{ display:flex; justify-content:space-between; align-items:baseline; gap:10px; }
+      .idx{ color: var(--accent); font-weight: 700; font-size:12px; }
+      .tag{
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.14);
+        background: rgba(255,255,255,.06);
+        color: var(--muted);
+      }
+      .tag.good{ border-color: rgba(101,214,173,.45); background: rgba(101,214,173,.10); color: rgba(255,255,255,.88); }
+      .tag.bad{ border-color: rgba(255,107,107,.45); background: rgba(255,107,107,.10); color: rgba(255,255,255,.88); }
+      .tag.tie{ border-color: rgba(255,209,102,.45); background: rgba(255,209,102,.10); color: rgba(255,255,255,.88); }
+      .snippet{
+        margin-top:6px;
+        font-size:13px;
+        line-height:1.35;
+        display:-webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow:hidden;
+      }
+
+      .notice{
+        padding:10px 12px;
+        border-radius:12px;
+        border:1px solid rgba(255,255,255,.12);
+        background: rgba(255,255,255,.05);
+        color: var(--muted);
+        font-size:12px;
+        line-height:1.45;
+      }
+      .notice .good{ color: var(--good); font-weight: 700; }
+
+      .hidden{ display:none !important; }
+
+      .kv{
+        border: 1px solid rgba(255,255,255,.10);
+        border-radius: 12px;
+        overflow: hidden;
+        background: rgba(255,255,255,.04);
+      }
+      .kv summary{
+        cursor:pointer;
+        padding: 10px 12px;
+        list-style:none;
+        display:flex;
+        align-items:center;
+        justify-content: space-between;
+        gap: 10px;
+        background: rgba(255,255,255,.05);
+        border-bottom: 1px solid rgba(255,255,255,.08);
+      }
+      .kv summary::-webkit-details-marker{ display:none; }
+      .kv .k{ font-weight: 800; }
+      .kv .hint{ font-size:12px; color: var(--muted); }
+      .kv .v{
+        padding: 10px 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .split{
+        display:grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      @media (max-width: 1080px){ .split{ grid-template-columns: 1fr; } }
+
+      .card{
+        border: 1px solid rgba(255,255,255,.10);
+        border-radius: 12px;
+        background: rgba(255,255,255,.04);
+        overflow: hidden;
+      }
+      .card .chd{
+        padding: 10px 12px;
+        border-bottom: 1px solid rgba(255,255,255,.08);
+        display:flex;
+        align-items:center;
+        justify-content: space-between;
+        gap: 10px;
+        background: rgba(255,255,255,.05);
+      }
+      .card .chd b{ font-size: 13px; }
+      .card .cbd{
+        padding: 10px 12px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+      .win{
+        outline: 2px solid rgba(101,214,173,.45);
+        box-shadow: 0 0 0 6px rgba(101,214,173,.08);
+      }
+      .lose{
+        outline: 2px solid rgba(255,107,107,.25);
+        box-shadow: 0 0 0 6px rgba(255,107,107,.06);
+      }
+
+      table{
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      th, td{
+        border-bottom: 1px solid rgba(255,255,255,.08);
+        padding: 8px 10px;
+        vertical-align: top;
+      }
+      th{ text-align:left; color: var(--muted); font-weight: 700; }
+      .twin{ font-weight: 800; color: var(--text); }
+      .tA{ color: var(--bad); }
+      .tB{ color: var(--good); }
+      .tT{ color: var(--warn); }
+      .rowbtn{
+        border: 1px solid rgba(255,255,255,.14);
+        background: rgba(255,255,255,.06);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 4px 8px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .rowbtn:hover{ background: rgba(255,255,255,.10); }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="topbar">
+        <div class="title">
+          <strong>Judge 结果可视化（JSONL）</strong>
+          <span>字段：idx / judge_input / judge_output（winner、per_dimension、final_reason）</span>
+        </div>
+        <div class="controls">
+          <label class="btn">
+            选择文件
+            <input id="file" type="file" accept=".jsonl,.json,.txt" style="display:none" />
+          </label>
+          <button class="btn primary" id="loadDefault" title="需通过本地 http server 打开页面才能生效">
+            读取 data/_tmp_results_2.jsonl
+          </button>
+          <input class="input" id="q" placeholder="搜索（idx/关键词）" />
+          <select class="select" id="searchField" title="搜索范围">
+            <option value="all">全部字段</option>
+            <option value="instruction">instruction</option>
+            <option value="answer">answer</option>
+            <option value="candidate_A">candidate_A</option>
+            <option value="candidate_B">candidate_B</option>
+            <option value="final_reason">final_reason</option>
+          </select>
+          <select class="select" id="winnerFilter" title="总体胜者筛选" style="min-width:160px">
+            <option value="ALL">winner：全部</option>
+            <option value="A">winner：A</option>
+            <option value="B">winner：B</option>
+            <option value="TIE">winner：TIE</option>
+            <option value="OTHER">winner：其他/缺失</option>
+          </select>
+          <span class="pill">总计 <b id="count">0</b></span>
+          <span class="pill">A <b id="countA">0</b></span>
+          <span class="pill">B <b id="countB">0</b></span>
+          <span class="pill">TIE <b id="countT">0</b></span>
+          <span class="pill">当前 <b id="pos">-</b></span>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="panel">
+          <div class="hd">
+            <div>
+              <div><b>条目列表</b> <span class="muted">点击查看详情；↑↓ 键切换</span></div>
+              <div class="small mono" id="source"></div>
+            </div>
+            <div class="controls">
+              <button class="btn" id="prev">上一条</button>
+              <button class="btn" id="next">下一条</button>
+              <button class="btn danger" id="clear">清空</button>
+            </div>
+          </div>
+          <div class="bd list" id="list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="hd">
+            <div>
+              <div><b>详情</b> <span class="muted">A/B 对比 + judge 逐维解释</span></div>
+              <div class="small" id="errors"></div>
+            </div>
+            <div class="controls">
+              <button class="btn" id="copyJson">复制当前 JSON</button>
+              <button class="btn" id="togglePerDim">隐藏/显示 per_dimension</button>
+            </div>
+          </div>
+          <div class="bd">
+            <div class="notice" id="hint">
+              <div><span class="good">用法 1</span>：点“选择文件”，选中 `data/_tmp_results_2.jsonl`（JSONL）。</div>
+              <div><span class="good">用法 2</span>：起本地 http server 后点“读取 data/_tmp_results_2.jsonl”。</div>
+              <div class="small mono" style="margin-top:6px">
+                例：在项目根目录运行 <code>python -m http.server 8000</code>，浏览器打开 <code>http://localhost:8000/visualize/visualize_judge_results.html</code>
+              </div>
+            </div>
+
+            <div id="details" class="hidden">
+              <div class="pill">idx: <b id="dIdx">-</b></div>
+              <div class="pill">winner: <b id="dWinner">-</b></div>
+
+              <details class="kv" open>
+                <summary>
+                  <span class="k">instruction</span>
+                  <span class="hint" id="lenInstruction">-</span>
+                </summary>
+                <div class="v" id="dInstruction"></div>
+              </details>
+
+              <details class="kv">
+                <summary>
+                  <span class="k">reference answer</span>
+                  <span class="hint" id="lenAnswer">-</span>
+                </summary>
+                <div class="v" id="dAnswer"></div>
+              </details>
+
+              <div class="split" style="margin-top:10px">
+                <div class="card" id="cardA">
+                  <div class="chd">
+                    <div><b>candidate_A</b></div>
+                    <div class="tag" id="tagA">A</div>
+                  </div>
+                  <div class="cbd" id="dCandA"></div>
+                </div>
+                <div class="card" id="cardB">
+                  <div class="chd">
+                    <div><b>candidate_B</b></div>
+                    <div class="tag" id="tagB">B</div>
+                  </div>
+                  <div class="cbd" id="dCandB"></div>
+                </div>
+              </div>
+
+              <details class="kv" open style="margin-top:10px">
+                <summary>
+                  <span class="k">final_reason</span>
+                  <span class="hint" id="lenFinal">-</span>
+                </summary>
+                <div class="v" id="dFinal"></div>
+              </details>
+
+              <div id="perDimBox" style="margin-top:10px">
+                <div class="pill">per_dimension（逐维）</div>
+                <div class="small" style="margin:6px 0 10px 0">点击“证据”可展开 evidence_a / evidence_b</div>
+                <div class="kv">
+                  <div class="v" style="padding:0">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th style="width:140px">维度</th>
+                          <th style="width:90px">winner</th>
+                          <th>reason / evidence</th>
+                        </tr>
+                      </thead>
+                      <tbody id="perDimRows"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      /**
+       * @typedef {Object} JudgeInput
+       * @property {string} [instruction]
+       * @property {string} [answer]
+       * @property {string} [candidate_A]
+       * @property {string} [candidate_B]
+       *
+       * @typedef {Object} DimDetail
+       * @property {string} [winner]
+       * @property {string} [reason]
+       * @property {string} [evidence_a]
+       * @property {string} [evidence_b]
+       *
+       * @typedef {Object} JudgeOutput
+       * @property {string} [winner]
+       * @property {Object.<string, DimDetail>} [per_dimension]
+       * @property {string} [final_reason]
+       *
+       * @typedef {Object} Item
+       * @property {number} idx
+       * @property {JudgeInput} [judge_input]
+       * @property {JudgeOutput} [judge_output]
+       */
+
+      const els = {
+        file: document.getElementById("file"),
+        loadDefault: document.getElementById("loadDefault"),
+        q: document.getElementById("q"),
+        searchField: document.getElementById("searchField"),
+        winnerFilter: document.getElementById("winnerFilter"),
+        count: document.getElementById("count"),
+        countA: document.getElementById("countA"),
+        countB: document.getElementById("countB"),
+        countT: document.getElementById("countT"),
+        pos: document.getElementById("pos"),
+        source: document.getElementById("source"),
+        list: document.getElementById("list"),
+        prev: document.getElementById("prev"),
+        next: document.getElementById("next"),
+        clear: document.getElementById("clear"),
+        errors: document.getElementById("errors"),
+        hint: document.getElementById("hint"),
+        details: document.getElementById("details"),
+        dIdx: document.getElementById("dIdx"),
+        dWinner: document.getElementById("dWinner"),
+        dInstruction: document.getElementById("dInstruction"),
+        dAnswer: document.getElementById("dAnswer"),
+        dCandA: document.getElementById("dCandA"),
+        dCandB: document.getElementById("dCandB"),
+        dFinal: document.getElementById("dFinal"),
+        lenInstruction: document.getElementById("lenInstruction"),
+        lenAnswer: document.getElementById("lenAnswer"),
+        lenFinal: document.getElementById("lenFinal"),
+        copyJson: document.getElementById("copyJson"),
+        togglePerDim: document.getElementById("togglePerDim"),
+        perDimBox: document.getElementById("perDimBox"),
+        perDimRows: document.getElementById("perDimRows"),
+        cardA: document.getElementById("cardA"),
+        cardB: document.getElementById("cardB"),
+        tagA: document.getElementById("tagA"),
+        tagB: document.getElementById("tagB"),
+      };
+
+      /** @type {Item[]} */
+      let allItems = [];
+      /** @type {Item[]} */
+      let viewItems = [];
+      let activeIndex = -1;
+      let parseErrorCount = 0;
+      let parseErrorSamples = [];
+
+      function safeText(v){
+        return typeof v === "string" ? v : (v == null ? "" : String(v));
+      }
+      function normWinner(w){
+        const s = safeText(w).trim().toUpperCase();
+        if (s === "A" || s === "B" || s === "TIE") return s;
+        return s || "OTHER";
+      }
+      function winnerTagClass(w){
+        if (w === "A") return "tag bad";
+        if (w === "B") return "tag good";
+        if (w === "TIE") return "tag tie";
+        return "tag";
+      }
+      function setDetailsVisible(visible){
+        els.hint.classList.toggle("hidden", visible);
+        els.details.classList.toggle("hidden", !visible);
+      }
+
+      function computeCounts(items){
+        let a=0,b=0,t=0;
+        for (const it of items){
+          const w = normWinner(it?.judge_output?.winner);
+          if (w === "A") a++;
+          else if (w === "B") b++;
+          else if (w === "TIE") t++;
+        }
+        return {a,b,t};
+      }
+
+      function setStatus(){
+        els.count.textContent = String(viewItems.length);
+        const c = computeCounts(viewItems);
+        els.countA.textContent = String(c.a);
+        els.countB.textContent = String(c.b);
+        els.countT.textContent = String(c.t);
+
+        if (activeIndex < 0 || activeIndex >= viewItems.length){
+          els.pos.textContent = "-";
+        } else {
+          const it = viewItems[activeIndex];
+          els.pos.textContent = `${activeIndex+1}/${viewItems.length} (idx=${it.idx})`;
+        }
+
+        const errParts = [];
+        if (parseErrorCount > 0) errParts.push(`解析失败 ${parseErrorCount} 行（已跳过）`);
+        if (parseErrorSamples.length > 0) errParts.push(`示例：${parseErrorSamples[0]}`);
+        els.errors.textContent = errParts.length ? errParts.join("；") : "";
+        els.errors.style.color = parseErrorCount ? "var(--bad)" : "var(--muted)";
+      }
+
+      function summarizeInstruction(s){
+        s = safeText(s).replace(/\s+/g, " ").trim();
+        return s || "(空)";
+      }
+
+      function makeRow(item, i){
+        const div = document.createElement("div");
+        div.className = "row";
+        div.dataset.i = String(i);
+
+        const instruction = summarizeInstruction(item?.judge_input?.instruction);
+        const w = normWinner(item?.judge_output?.winner);
+
+        const tag = document.createElement("span");
+        tag.className = winnerTagClass(w);
+        tag.textContent = `winner ${w}`;
+
+        const meta = document.createElement("div");
+        meta.className = "meta";
+
+        const left = document.createElement("div");
+        left.className = "idx";
+        left.textContent = `idx ${item.idx}`;
+        meta.appendChild(left);
+        meta.appendChild(tag);
+
+        const snippet = document.createElement("div");
+        snippet.className = "snippet";
+        snippet.textContent = instruction;
+
+        div.appendChild(meta);
+        div.appendChild(snippet);
+        div.addEventListener("click", () => setActive(i));
+        return div;
+      }
+
+      function renderList(){
+        els.list.innerHTML = "";
+        const frag = document.createDocumentFragment();
+        for (let i=0;i<viewItems.length;i++){
+          frag.appendChild(makeRow(viewItems[i], i));
+        }
+        els.list.appendChild(frag);
+        refreshActiveRow();
+        setStatus();
+      }
+
+      function refreshActiveRow(){
+        const rows = els.list.querySelectorAll(".row");
+        rows.forEach(r => r.classList.remove("active"));
+        if (activeIndex >= 0){
+          const active = els.list.querySelector(`.row[data-i="${activeIndex}"]`);
+          if (active) active.classList.add("active");
+        }
+      }
+
+      function setActive(i){
+        if (viewItems.length === 0){
+          activeIndex = -1;
+          setDetailsVisible(false);
+          setStatus();
+          refreshActiveRow();
+          return;
+        }
+        activeIndex = Math.max(0, Math.min(i, viewItems.length - 1));
+        refreshActiveRow();
+        setStatus();
+        setDetailsVisible(true);
+        renderDetails(viewItems[activeIndex]);
+
+        const activeRow = els.list.querySelector(`.row[data-i="${activeIndex}"]`);
+        if (activeRow) activeRow.scrollIntoView({block:"nearest"});
+      }
+
+      function renderPerDim(perDim){
+        els.perDimRows.innerHTML = "";
+        if (!perDim || typeof perDim !== "object"){
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td colspan="3" class="small" style="padding:10px">无 per_dimension</td>`;
+          els.perDimRows.appendChild(tr);
+          return;
+        }
+        const keys = Object.keys(perDim);
+        if (keys.length === 0){
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td colspan="3" class="small" style="padding:10px">per_dimension 为空</td>`;
+          els.perDimRows.appendChild(tr);
+          return;
+        }
+
+        for (const dim of keys){
+          const d = perDim[dim] || {};
+          const w = normWinner(d.winner);
+          const reason = safeText(d.reason);
+          const ea = safeText(d.evidence_a);
+          const eb = safeText(d.evidence_b);
+
+          const tr = document.createElement("tr");
+
+          const tdDim = document.createElement("td");
+          tdDim.textContent = dim;
+
+          const tdW = document.createElement("td");
+          const spanW = document.createElement("span");
+          spanW.className = `twin ${w==="A"?"tA":w==="B"?"tB":w==="TIE"?"tT":""}`;
+          spanW.textContent = w;
+          tdW.appendChild(spanW);
+
+          const tdR = document.createElement("td");
+          const divReason = document.createElement("div");
+          divReason.textContent = reason || "(无 reason)";
+
+          const btn = document.createElement("button");
+          btn.className = "rowbtn";
+          btn.textContent = "证据";
+          btn.style.marginTop = "6px";
+
+          const ev = document.createElement("div");
+          ev.className = "hidden";
+          ev.style.marginTop = "8px";
+          ev.style.whiteSpace = "pre-wrap";
+          ev.style.wordBreak = "break-word";
+          ev.style.color = "var(--muted)";
+
+          const evA = document.createElement("div");
+          evA.innerHTML = `<b style="color:var(--text)">evidence_a</b><br/>`;
+          const evAT = document.createElement("div");
+          evAT.textContent = ea || "(空)";
+          evA.appendChild(evAT);
+
+          const evB = document.createElement("div");
+          evB.style.marginTop = "8px";
+          evB.innerHTML = `<b style="color:var(--text)">evidence_b</b><br/>`;
+          const evBT = document.createElement("div");
+          evBT.textContent = eb || "(空)";
+          evB.appendChild(evBT);
+
+          ev.appendChild(evA);
+          ev.appendChild(evB);
+
+          btn.addEventListener("click", () => {
+            ev.classList.toggle("hidden");
+          });
+
+          tdR.appendChild(divReason);
+          tdR.appendChild(btn);
+          tdR.appendChild(ev);
+
+          tr.appendChild(tdDim);
+          tr.appendChild(tdW);
+          tr.appendChild(tdR);
+          els.perDimRows.appendChild(tr);
+        }
+      }
+
+      function renderDetails(item){
+        els.dIdx.textContent = String(item.idx);
+        const ji = item.judge_input || {};
+        const jo = item.judge_output || {};
+
+        const w = normWinner(jo.winner);
+        els.dWinner.textContent = w;
+
+        const instruction = safeText(ji.instruction);
+        const answer = safeText(ji.answer);
+        const candA = safeText(ji.candidate_A);
+        const candB = safeText(ji.candidate_B);
+        const finalReason = safeText(jo.final_reason);
+
+        els.dInstruction.textContent = instruction;
+        els.dAnswer.textContent = answer;
+        els.dCandA.textContent = candA;
+        els.dCandB.textContent = candB;
+        els.dFinal.textContent = finalReason;
+
+        els.lenInstruction.textContent = `${instruction.length} chars`;
+        els.lenAnswer.textContent = `${answer.length} chars`;
+        els.lenFinal.textContent = `${finalReason.length} chars`;
+
+        // 高亮胜者
+        els.cardA.classList.remove("win","lose");
+        els.cardB.classList.remove("win","lose");
+        els.tagA.className = "tag";
+        els.tagB.className = "tag";
+        if (w === "A"){
+          els.cardA.classList.add("win");
+          els.cardB.classList.add("lose");
+          els.tagA.className = "tag bad";
+          els.tagB.className = "tag";
+        } else if (w === "B"){
+          els.cardB.classList.add("win");
+          els.cardA.classList.add("lose");
+          els.tagB.className = "tag good";
+          els.tagA.className = "tag";
+        } else if (w === "TIE"){
+          els.tagA.className = "tag tie";
+          els.tagB.className = "tag tie";
+        }
+
+        renderPerDim(jo.per_dimension);
+      }
+
+      function parseJsonl(text){
+        parseErrorCount = 0;
+        parseErrorSamples = [];
+        const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+        /** @type {Item[]} */
+        const items = [];
+        for (let i=0;i<lines.length;i++){
+          const line = lines[i].trim();
+          try{
+            const obj = JSON.parse(line);
+            if (obj && typeof obj === "object" && typeof obj.idx === "number"){
+              items.push(obj);
+            } else {
+              parseErrorCount++;
+              if (parseErrorSamples.length < 1) parseErrorSamples.push(`第 ${i+1} 行：缺少数字 idx`);
+            }
+          } catch(e){
+            parseErrorCount++;
+            if (parseErrorSamples.length < 1) parseErrorSamples.push(`第 ${i+1} 行：${String(e).slice(0,160)}`);
+          }
+        }
+        return items;
+      }
+
+      function applyFilter(){
+        const raw = els.q.value.trim();
+        const field = els.searchField.value;
+        const wf = els.winnerFilter.value;
+
+        const maybeIdx = Number(raw);
+        const q = raw.toLowerCase();
+
+        viewItems = allItems.filter((it) => {
+          const w = normWinner(it?.judge_output?.winner);
+          if (wf === "A" || wf === "B" || wf === "TIE"){
+            if (w !== wf) return false;
+          } else if (wf === "OTHER"){
+            if (w === "A" || w === "B" || w === "TIE") return false;
+          }
+
+          if (!raw) return true;
+          if (Number.isFinite(maybeIdx) && String(it.idx) === String(maybeIdx)) return true;
+
+          const ji = it.judge_input || {};
+          const jo = it.judge_output || {};
+          const instr = safeText(ji.instruction);
+          const ans = safeText(ji.answer);
+          const a = safeText(ji.candidate_A);
+          const b = safeText(ji.candidate_B);
+          const fr = safeText(jo.final_reason);
+
+          const inField = (s) => s.toLowerCase().includes(q);
+          if (field === "instruction") return inField(instr);
+          if (field === "answer") return inField(ans);
+          if (field === "candidate_A") return inField(a);
+          if (field === "candidate_B") return inField(b);
+          if (field === "final_reason") return inField(fr);
+          return inField(instr) || inField(ans) || inField(a) || inField(b) || inField(fr);
+        });
+
+        renderList();
+        setActive(viewItems.length ? 0 : -1);
+      }
+
+      function resetData(){
+        allItems = [];
+        viewItems = [];
+        activeIndex = -1;
+        parseErrorCount = 0;
+        parseErrorSamples = [];
+        els.source.textContent = "";
+        els.q.value = "";
+        els.winnerFilter.value = "ALL";
+        setDetailsVisible(false);
+        renderList();
+      }
+
+      async function loadFromFile(file){
+        const text = await file.text();
+        const items = parseJsonl(text);
+        allItems = items;
+        viewItems = items.slice();
+        els.source.textContent = `来源：本地文件 ${file.name}（${items.length} 条）`;
+        renderList();
+        setActive(viewItems.length ? 0 : -1);
+      }
+
+      async function loadFromFetch(){
+        const path = "data/_tmp_results_2.jsonl";
+        const res = await fetch("../" + path, { cache: "no-store" });
+        if (!res.ok) throw new Error(`fetch 失败：${res.status} ${res.statusText}`);
+        const text = await res.text();
+        const items = parseJsonl(text);
+        allItems = items;
+        viewItems = items.slice();
+        els.source.textContent = `来源：${path}（${items.length} 条）`;
+        renderList();
+        setActive(viewItems.length ? 0 : -1);
+      }
+
+      async function copyCurrentJson(){
+        if (activeIndex < 0 || activeIndex >= viewItems.length) return;
+        const it = viewItems[activeIndex];
+        const s = JSON.stringify(it, null, 2);
+        await navigator.clipboard.writeText(s);
+      }
+
+      els.file.addEventListener("change", async () => {
+        const f = els.file.files && els.file.files[0];
+        if (!f) return;
+        try{
+          await loadFromFile(f);
+        } catch(err){
+          els.errors.textContent = `读取失败：${String(err)}`;
+          els.errors.style.color = "var(--bad)";
+        } finally {
+          els.file.value = "";
+        }
+      });
+
+      els.loadDefault.addEventListener("click", async () => {
+        try{
+          await loadFromFetch();
+        } catch(err){
+          els.errors.textContent = `读取默认路径失败（通常是因为你直接双击打开 HTML）：${String(err)}`;
+          els.errors.style.color = "var(--bad)";
+        }
+      });
+
+      els.q.addEventListener("input", () => applyFilter());
+      els.searchField.addEventListener("change", () => applyFilter());
+      els.winnerFilter.addEventListener("change", () => applyFilter());
+
+      els.prev.addEventListener("click", () => setActive(activeIndex - 1));
+      els.next.addEventListener("click", () => setActive(activeIndex + 1));
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowUp") setActive(activeIndex - 1);
+        if (e.key === "ArrowDown") setActive(activeIndex + 1);
+      });
+
+      els.clear.addEventListener("click", () => resetData());
+      els.copyJson.addEventListener("click", async () => {
+        try{
+          await copyCurrentJson();
+          els.errors.textContent = "已复制当前条目的 JSON 到剪贴板";
+          els.errors.style.color = "var(--good)";
+          setTimeout(() => setStatus(), 900);
+        } catch(err){
+          els.errors.textContent = `复制失败：${String(err)}`;
+          els.errors.style.color = "var(--bad)";
+        }
+      });
+
+      els.togglePerDim.addEventListener("click", () => {
+        els.perDimBox.classList.toggle("hidden");
+      });
+
+      // init
+      resetData();
+      setStatus();
+    </script>
+  </body>
+</html>
+
