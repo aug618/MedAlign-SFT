@@ -65,7 +65,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 ```bash
 # 克隆仓库（包含子模块）
 
-git clone --recurse-submodules https://gitee.com/wu-shanyu-AUG/med-align-sft.git
+git clone --recurse-submodules https://github.com/aug618/MedAlign-SFT.git
 cd MedAlign-SFT
 
 # 如果已经克隆但忘了带子模块
