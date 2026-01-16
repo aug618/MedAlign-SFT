@@ -88,9 +88,9 @@ def main() -> None:
     sampled_rows = random.sample(rows, k=args.n)
     sampled_items = [_to_sample_item(r) for r in sampled_rows]
 
-    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-    sample_out = args.sample_out or os.path.abspath(f"data/judge_sample_{args.n}_{ts}.jsonl")
-    result_out = args.result_out or os.path.abspath(f"data/judge_results_{args.n}_{ts}.jsonl")
+    # 默认输出命名：可复现（同 n/seed 会覆盖同名文件，便于对比）
+    sample_out = args.sample_out or os.path.abspath(f"data/sample_{args.n}_seed{args.seed}.jsonl")
+    result_out = args.result_out or os.path.abspath(f"data/judged_results_{args.n}_seed{args.seed}.jsonl")
 
     # 1) 保存抽样数据（需求 #3）
     _write_jsonl(

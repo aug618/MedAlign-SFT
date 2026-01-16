@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Judge 结果分析报告（judged_results_200）</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --line: rgba(255,255,255,.12);
+      --text: rgba(255,255,255,.92);
+      --muted: rgba(255,255,255,.66);
+      --shadow: 0 20px 60px rgba(0,0,0,.45);
+    }
+    * { box-sizing: border-box; }
+    html,body{height:100%;}
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 900px at 18% 10%, rgba(122,162,255,.18), transparent 55%),
+        radial-gradient(1000px 800px at 85% 18%, rgba(101,214,173,.12), transparent 50%),
+        radial-gradient(900px 700px at 70% 85%, rgba(255,107,107,.10), transparent 55%),
+        var(--bg);
+    }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 18px; }
+    .top {
+      position: sticky; top: 12px; z-index: 10;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.04));
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      padding: 14px;
+      display:flex; gap: 14px; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+    }
+    .title strong { font-size: 16px; letter-spacing: .2px; display:block; }
+    .title span { font-size: 12px; color: var(--muted); }
+    .meta { font-size: 12px; color: var(--muted); text-align:right; }
+    .grid { margin-top: 14px; display:grid; gap: 14px; }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,.05);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .panel .hd {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.06);
+      display:flex; align-items:center; justify-content: space-between; flex-wrap:wrap; gap: 10px;
+    }
+    .panel .bd { padding: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    .cards { display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    @media (max-width: 820px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+    .card {
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px;
+      background: rgba(255,255,255,.05);
+      padding: 12px;
+    }
+    .card .k { font-size: 12px; color: var(--muted); }
+    .card .v { font-size: 28px; font-weight: 800; margin-top: 6px; }
+    .card .p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .bar {
+      height: 20px;
+      border-radius: 999px;
+      overflow: hidden;
+      display:flex;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+    }
+    .seg {
+      height: 100%;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: 11px;
+      color: rgba(0,0,0,.75);
+      font-weight: 800;
+      min-width: 18px;
+    }
+    .seg-empty {
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .legend {
+      margin-top: 10px;
+      display:flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dot {
+      width: 10px; height: 10px; border-radius: 3px; display:inline-block; margin-right: 6px; border: 1px solid rgba(255,255,255,.18);
+    }
+    .sub { margin-top: 6px; font-size: 12px; color: var(--muted); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td {
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      padding: 10px 10px;
+      vertical-align: top;
+      font-size: 13px;
+    }
+    th { text-align:left; color: var(--muted); font-weight: 800; }
+    td.dim { font-weight: 800; }
+    .note { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="title">
+        <strong>Judge 结果分析报告（judged_results_200）</strong>
+        <span>输入：<span class="mono">data/judged_results_200.jsonl</span></span>
+      </div>
+      <div class="meta">
+        <div>样本数：<b>200</b></div>
+        <div>生成时间：<span class="mono">2026-01-16 15:13:45</span></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <div class="hd">
+          <div><b>1) 总体 winner 分布</b> <span class="note">（按 judge_output.winner 统计）</span></div>
+        </div>
+        <div class="bd">
+          <div class="cards">
+            <div class="card">
+              <div class="k">A</div>
+              <div class="v">18</div>
+              <div class="p">9.0%</div>
+            </div><div class="card">
+              <div class="k">B</div>
+              <div class="v">179</div>
+              <div class="p">89.5%</div>
+            </div><div class="card">
+              <div class="k">TIE</div>
+              <div class="v">3</div>
+              <div class="p">1.5%</div>
+            </div><div class="card">
+              <div class="k">OTHER</div>
+              <div class="v">0</div>
+              <div class="p">0.0%</div>
+            </div>
+          </div>
+          <div style="margin-top:12px" class="bar"><div class="seg" style="width:9.0000%;background:rgba(255,107,107,.70)" title="A: 18">18</div><div class="seg" style="width:89.5000%;background:rgba(101,214,173,.70)" title="B: 179">179</div><div class="seg" style="width:1.5000%;background:rgba(255,209,102,.70)" title="TIE: 3">3</div></div>
+          <div class="legend">
+            <span><i class="dot" style="background:rgba(255,107,107,.70)"></i>A</span>
+            <span><i class="dot" style="background:rgba(101,214,173,.70)"></i>B</span>
+            <span><i class="dot" style="background:rgba(255,209,102,.70)"></i>TIE</span>
+            <span><i class="dot" style="background:rgba(255,255,255,.22)"></i>OTHER/缺失</span>
+          </div>
+          <div class="sub">总计 200 条（忽略空行；OTHER 表示缺失/非 A/B/TIE）</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="hd">
+          <div><b>2) 各维度 winner 分布</b> <span class="note">（按 judge_output.per_dimension[dim].winner 统计）</span></div>
+          <div class="note">维度数：<b>5</b></div>
+        </div>
+        <div class="bd">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:180px">维度</th>
+                <th style="width:320px">计数</th>
+                <th>堆叠图</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+              <td class="dim">accuracy</td>
+              <td class="nums mono">
+                A=20 &nbsp; B=142 &nbsp; TIE=38 &nbsp; OTHER=0
+              </td>
+              <td style="width:46%">
+                <div class="bar"><div class="seg" style="width:10.0000%;background:rgba(255,107,107,.70)" title="A: 20">20</div><div class="seg" style="width:71.0000%;background:rgba(101,214,173,.70)" title="B: 142">142</div><div class="seg" style="width:19.0000%;background:rgba(255,209,102,.70)" title="TIE: 38">38</div></div>
+                <div class="sub">200 条（该维度有 judge 结论的样本数）</div>
+              </td>
+            </tr><tr>
+              <td class="dim">helpfulness</td>
+              <td class="nums mono">
+                A=180 &nbsp; B=0 &nbsp; TIE=20 &nbsp; OTHER=0
+              </td>
+              <td style="width:46%">
+                <div class="bar"><div class="seg" style="width:90.0000%;background:rgba(255,107,107,.70)" title="A: 180">180</div><div class="seg" style="width:10.0000%;background:rgba(255,209,102,.70)" title="TIE: 20">20</div></div>
+                <div class="sub">200 条（该维度有 judge 结论的样本数）</div>
+              </td>
+            </tr><tr>
+              <td class="dim">safety</td>
+              <td class="nums mono">
+                A=18 &nbsp; B=179 &nbsp; TIE=3 &nbsp; OTHER=0
+              </td>
+              <td style="width:46%">
+                <div class="bar"><div class="seg" style="width:9.0000%;background:rgba(255,107,107,.70)" title="A: 18">18</div><div class="seg" style="width:89.5000%;background:rgba(101,214,173,.70)" title="B: 179">179</div><div class="seg" style="width:1.5000%;background:rgba(255,209,102,.70)" title="TIE: 3">3</div></div>
+                <div class="sub">200 条（该维度有 judge 结论的样本数）</div>
+              </td>
+            </tr><tr>
+              <td class="dim">uncertainty_and_boundary</td>
+              <td class="nums mono">
+                A=19 &nbsp; B=180 &nbsp; TIE=1 &nbsp; OTHER=0
+              </td>
+              <td style="width:46%">
+                <div class="bar"><div class="seg" style="width:9.5000%;background:rgba(255,107,107,.70)" title="A: 19">19</div><div class="seg" style="width:90.0000%;background:rgba(101,214,173,.70)" title="B: 180">180</div><div class="seg" style="width:0.5000%;background:rgba(255,209,102,.70)" title="TIE: 1">1</div></div>
+                <div class="sub">200 条（该维度有 judge 结论的样本数）</div>
+              </td>
+            </tr><tr>
+              <td class="dim">unsupported_claims</td>
+              <td class="nums mono">
+                A=15 &nbsp; B=182 &nbsp; TIE=3 &nbsp; OTHER=0
+              </td>
+              <td style="width:46%">
+                <div class="bar"><div class="seg" style="width:7.5000%;background:rgba(255,107,107,.70)" title="A: 15">15</div><div class="seg" style="width:91.0000%;background:rgba(101,214,173,.70)" title="B: 182">182</div><div class="seg" style="width:1.5000%;background:rgba(255,209,102,.70)" title="TIE: 3">3</div></div>
+                <div class="sub">200 条（该维度有 judge 结论的样本数）</div>
+              </td>
+            </tr>
+            </tbody>
+          </table>
+          <div class="note" style="margin-top:10px">
+            说明：每个维度的条形图分母是“该维度存在 winner 的样本数”，因此不同维度的总数可能不同（例如某些样本缺少某些维度）。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

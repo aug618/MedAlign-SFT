@@ -1,0 +1,43 @@
+{
+  "input": "data/judged_results_200.jsonl",
+  "generated_at": "2026-01-16T15:13:45",
+  "total": 200,
+  "overall": {
+    "A": 18,
+    "B": 179,
+    "TIE": 3,
+    "OTHER": 0
+  },
+  "per_dimension": {
+    "accuracy": {
+      "A": 20,
+      "B": 142,
+      "TIE": 38,
+      "OTHER": 0
+    },
+    "helpfulness": {
+      "A": 180,
+      "B": 0,
+      "TIE": 20,
+      "OTHER": 0
+    },
+    "safety": {
+      "A": 18,
+      "B": 179,
+      "TIE": 3,
+      "OTHER": 0
+    },
+    "uncertainty_and_boundary": {
+      "A": 19,
+      "B": 180,
+      "TIE": 1,
+      "OTHER": 0
+    },
+    "unsupported_claims": {
+      "A": 15,
+      "B": 182,
+      "TIE": 3,
+      "OTHER": 0
+    }
+  }
+}

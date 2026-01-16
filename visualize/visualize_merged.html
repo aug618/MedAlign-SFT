@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>merged_base_sft_1500.json 可视化</title>
+    <title>merged_base_sft.sample.jsonl 可视化</title>
     <style>
       :root {
         --bg: #0b1020;
@@ -244,7 +244,7 @@
     <div class="wrap">
       <div class="topbar">
         <div class="title">
-          <strong>merged_base_sft_1500.json 可视化</strong>
+          <strong>merged_base_sft.sample.jsonl 可视化</strong>
           <span>支持 JSONL（一行一个 JSON），字段：idx / instruction / answer / base_pred / sft_pred</span>
         </div>
 
@@ -254,7 +254,7 @@
             <input id="file" type="file" accept=".json,.jsonl,.txt" style="display:none" />
           </label>
           <button class="btn primary" id="loadDefault" title="需要用本地 http server 打开页面才能生效">
-            读取 data/merged_base_sft_1500.json
+            读取 data_examples/merged_base_sft.sample.jsonl
           </button>
           <input class="input" id="q" placeholder="搜索（idx/关键词）" />
           <select class="select" id="searchField" title="搜索范围">
@@ -299,8 +299,8 @@
           </div>
           <div class="bd">
             <div class="notice" id="hint">
-              <div><span class="good">用法 1</span>：点“选择文件”，选中 `data/merged_base_sft_1500.json`（JSONL）。</div>
-              <div><span class="good">用法 2</span>：用本地 http server 打开本页面后，点“读取 data/merged_base_sft_1500.json”。</div>
+              <div><span class="good">用法 1</span>：点“选择文件”，选中 `data_examples/merged_base_sft.sample.jsonl`（JSONL）。</div>
+              <div><span class="good">用法 2</span>：用本地 http server 打开本页面后，点“读取 data_examples/merged_base_sft.sample.jsonl”。</div>
               <div class="small mono" style="margin-top:6px">示例：在项目根目录运行 <code>python -m http.server 8000</code>，然后浏览器打开 <code>http://localhost:8000/visualize_merged.html</code></div>
               <div class="small" style="margin-top:6px">提示：直接双击打开 HTML 时，浏览器通常不允许 <code>fetch</code> 读取本地文件，这是正常的。</div>
             </div>
@@ -579,7 +579,7 @@
       }
 
       async function loadFromFetch() {
-        const path = "data/merged_base_sft_1500.json";
+        const path = "data_examples/merged_base_sft.sample.jsonl";
         const res = await fetch(path, { cache: "no-store" });
         if (!res.ok) throw new Error(`fetch 失败：${res.status} ${res.statusText}`);
         const text = await res.text();

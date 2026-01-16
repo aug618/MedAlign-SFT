@@ -1,0 +1,6 @@
+dimension,A,B,TIE,OTHER,total
+accuracy,20,142,38,0,200
+helpfulness,180,0,20,0,200
+safety,18,179,3,0,200
+uncertainty_and_boundary,19,180,1,0,200
+unsupported_claims,15,182,3,0,200

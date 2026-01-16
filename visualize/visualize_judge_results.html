@@ -256,7 +256,7 @@
             <input id="file" type="file" accept=".jsonl,.json,.txt" style="display:none" />
           </label>
           <button class="btn primary" id="loadDefault" title="需通过本地 http server 打开页面才能生效">
-            读取 data/_tmp_results_2.jsonl
+            读取 data_examples/judged_results_200.sample.jsonl
           </button>
           <input class="input" id="q" placeholder="搜索（idx/关键词）" />
           <select class="select" id="searchField" title="搜索范围">
@@ -311,8 +311,8 @@
           </div>
           <div class="bd">
             <div class="notice" id="hint">
-              <div><span class="good">用法 1</span>：点“选择文件”，选中 `data/_tmp_results_2.jsonl`（JSONL）。</div>
-              <div><span class="good">用法 2</span>：起本地 http server 后点“读取 data/_tmp_results_2.jsonl”。</div>
+              <div><span class="good">用法 1</span>：点“选择文件”，选中 `data_examples/judged_results_200.sample.jsonl`（JSONL）。</div>
+              <div><span class="good">用法 2</span>：起本地 http server 后点“读取 data_examples/judged_results_200.sample.jsonl”。</div>
               <div class="small mono" style="margin-top:6px">
                 例：在项目根目录运行 <code>python -m http.server 8000</code>，浏览器打开 <code>http://localhost:8000/visualize/visualize_judge_results.html</code>
               </div>
@@ -800,7 +800,7 @@
       }
 
       async function loadFromFetch(){
-        const path = "data/_tmp_results_2.jsonl";
+        const path = "data_examples/judged_results_200.sample.jsonl";
         const res = await fetch("../" + path, { cache: "no-store" });
         if (!res.ok) throw new Error(`fetch 失败：${res.status} ${res.statusText}`);
         const text = await res.text();

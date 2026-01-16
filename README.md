@@ -1,34 +1,42 @@
-# MedAlign-SFT 🏥
+# MedAlign-SFT <img src="images/logo_qwen3.png" height="28" alt="Qwen3" />
 
-基于 **LoRA/QLoRA** 技术对大语言模型进行中文医疗问答领域的 SFT（监督微调）实验项目。
+<p align="center">
+  <img src="images/ai-doctor.png" width="400" alt="AI Doctor (logo)" />
+</p>
+
+基于 **LoRA** 技术对大语言模型进行中文医疗问答领域的 SFT（监督微调）实验项目，并提供 **reference-grounded 的 LLM-as-a-Judge 多维 pairwise** 评测管线（并发调用、可审计证据、可视化报告）。
+
+## 🖼️ 最终评测结果分析
+
+<p align="center">
+  <img src="images/report.png" width="980" alt="Judge Report" />
+</p>
 
 ## 📋 项目简介
 
 本项目旨在探索领域微调对通用大模型在医疗问答场景下的改进效果：
 
 - **基座模型**：Qwen3-4B（已具备通用对话能力）
-- **微调方法**：LoRA / QLoRA 参数高效微调
+- **微调方法**：LoRA 参数高效微调
 - **训练数据**：Huatuo26M-Lite 中文医疗问答数据集
 - **训练框架**：LLaMA-Factory
+- **推理框架**：vLLM
 - **评测方案**：LLM-as-a-Judge 自动评测 + Pairwise 偏好对比
 
-### 实验目标
-
-1. 使用 LoRA/QLoRA 在医疗数据上对 Qwen3-4B 进行领域继续微调
-2. 构建 LLM-as-a-Judge 自动评测体系
-3. 设计 Pairwise 偏好评测与医疗安全失败分析实验
-4. 系统评估领域微调带来的改进效果
 
 ## 📁 项目结构
 
 ```
 MedAlign-SFT/
-├── data/                          # 数据集目录（需自行下载）
-├── models/                        # 模型存放目录（需自行下载））
+├── data_examples/                 # 仅 5 条样例数据（展示每一步数据格式）
+├── configs/                       # 训练/推理/合并配置参考（见 configs/README.md）
+├── prompts/                       # Judge 提示词（核心）
 ├── tools/                         # 工具脚本
-│   └── dataProcess/               # 数据处理工具
-│       ├── convert_to_alpaca.py   # 格式转换脚本
-│       └── split_dataset.py       # 数据集切分脚本
+│   ├── call_LLM/                  # 并发调用 + 抽样评测脚本
+│   ├── dataProcess/               # 数据处理/融合工具
+│   └── analyze_judged_results.py  # 评测结果统计与报告生成
+├── analyze/                       # 可展示的评测产物/报告（HTML/CSV/统计）
+├── visualize/                     # HTML 可视化页面（默认读取 data_examples）
 ├── third_party/
 │   └── LLaMA-Factory/             # 训练框架（Git 子模块）
 ├── pyproject.toml                 # 项目依赖配置
@@ -36,7 +44,8 @@ MedAlign-SFT/
 └── README.md
 ```
 
-## 🚀 快速开始
+<details>
+  <summary><b>🚀 快速开始</b></summary>
 
 ### 1. 环境要求
 
@@ -55,6 +64,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 ```bash
 # 克隆仓库（包含子模块）
+
 git clone --recurse-submodules https://gitee.com/wu-shanyu-AUG/med-align-sft.git
 cd MedAlign-SFT
 
@@ -78,7 +88,7 @@ uv sync --frozen
 
 > **说明**：`pyproject.toml` 通过 `[tool.uv.sources]` 将 `llamafactory` 指向本地子模块路径，`uv sync` 会以可编辑模式安装 LLaMA-Factory。
 
-### 6. 下载模型和数据集
+### 6. 下载模型和数据集（本地使用，不建议提交到仓库）
 
 ```bash
 # 下载 Huatuo26M-Lite 数据集
@@ -88,165 +98,41 @@ modelscope download --dataset FreedomIntelligence/Huatuo26M-Lite --local_dir ./d
 modelscope download --model Qwen/Qwen3-4B --local_dir ./models/Qwen3-4B
 ```
 
-### 7. vLLM 推理环境（可选）
+> 说明：仓库默认只提供 `data_examples/`（5 条样例数据），不提交完整 `data/`/`models/`（避免体积过大与数据合规风险）。
 
-用于微调前后模型在测试集上进行批量采样推理：
+</details>
 
-```bash
-uv venv .vllm --python 3.12
-source .vllm/bin/activate
-uv pip install vllm --torch-backend=auto
-```
+---
 
-## 📊 数据集
+## 🏋️ 训练与推理
 
-### Huatuo26M-Lite
+训练/推理/合并的配置参考放在 `configs/` 下：
 
-| 属性 | 描述 |
-|------|------|
-| **名称** | Huatuo26M-Lite |
-| **语言** | 中文 |
-| **规模** | ~178K 条高质量问答对 |
-| **来源** | 基于 Huatuo26M 数据集，经过去重、清洗、ChatGPT 改写 |
-| **格式** | Question-Answer 问答对 |
+- 训练脚本参数示例：`configs/llamafactory-sft.sh`
+- 详细说明：`configs/README.md`
 
-### 数据分布（Top 10 疾病类别）
+## 🧾 数据格式（仓库提供 5 条样例）
 
-| 排名 | 疾病 | 数量 | 占比 |
-|------|------|------|------|
-| 1 | 白癜风 | 3,308 | 1.86% |
-| 2 | 人流 | 2,686 | 1.51% |
-| 3 | 感冒 | 2,371 | 1.33% |
-| 4 | 癫痫 | 2,217 | 1.25% |
-| 5 | 痔疮 | 2,134 | 1.20% |
-| 6 | 疼痛 | 1,842 | 1.04% |
-| 7 | 咳嗽 | 1,799 | 1.01% |
-| 8 | 前列腺炎 | 1,564 | 0.88% |
-| 9 | 尖锐湿疣 | 1,516 | 0.85% |
-| 10 | 肺癌 | 1,408 | 0.79% |
+仓库不提交完整 `data/`，只提供 5 条样例用于说明“每一步输入/输出长啥样”：见 `data_examples/README.md`。
 
-## 🔧 数据处理
+## 📈 Judge 评测
 
-### 1. 转换为 Alpaca 格式
+- **脚本用法与参数**：见 `tools/README.md`
+- **离线可复现演示（用样例数据）**：用样例 Judge 输出直接生成报告
+- **在线评测（抽样 + 并发调用 Judge）**：环境变量与命令参数详见 `tools/README.md`
+- **可视化页面**：
+  - `visualize/visualize_judge_results.html`（默认读取 `data_examples/judged_results_200.sample.jsonl`）
+  - `visualize/visualize_merged.html`（默认读取 `data_examples/merged_base_sft.sample.jsonl`）
 
-将原始 JSONL 数据转换为 LLaMA-Factory 支持的 Alpaca 格式：
-
-```bash
-source .venv/bin/activate
-python tools/dataProcess/convert_to_alpaca.py \
-    -i data/format_data.jsonl \
-    -o data/huatuo_alpaca.json \
-    --min-score 4 \
-    --num 30000
-```
-
-| 参数 | 说明 | 默认值 |
-|------|------|--------|
-| `-i` | 输入文件路径 | `data/format_data.jsonl` |
-| `-o` | 输出文件路径 | `data/huatuo_alpaca.json` |
-| `--min-score` | 最低质量分数过滤 | `0` |
-| `--num` | 处理数据条数限制 | 全部 |
-
-### 2. 切分训练/测试集
-
-```bash
-python tools/dataProcess/split_dataset.py \
-    -i data/huatuo_alpaca.json \
-    -o data \
-    -r 0.9
-```
-
-| 参数 | 说明 | 默认值 |
-|------|------|--------|
-| `-i` | 输入文件路径 | `data/huatuo_alpaca.json` |
-| `-o` | 输出目录 | `data` |
-| `-r` | 训练集比例 | `0.9` |
-
-输出文件：
-- `data/huatuo_train.json` - 训练集
-- `data/huatuo_test.json` - 测试集
-
-## 🏋️ 模型训练
-
-### 使用 LLaMA-Factory WebUI
-
-```bash
-source .venv/bin/activate
-llamafactory-cli webui
-```
-
-### 推荐训练配置（15-16GB 显存）
-
-#### LoRA 配置（优先推荐）
-
-| 参数 | 值 |
-|------|-----|
-| 量化等级 | none |
-| 计算类型 | bf16 |
-| 学习率 | 1e-5 ~ 2e-5 |
-| 训练轮数 | 2 ~ 3 |
-| 截断长度 | 1024 |
-| 批处理大小 | 1 |
-| 梯度累积 | 16 |
-| LoRA 秩 | 16 |
-| LoRA 缩放系数 | 32 |
-| 验证集比例 | 0.05 |
-| 预热步数 | 100 |
-| 学习率调节器 | cosine |
-
-#### QLoRA 配置（显存不足时备选）
-
-| 参数 | 值 |
-|------|-----|
-| 量化等级 | 4 |
-| 截断长度 | 2048 |
-| 批处理大小 | 2 |
-| 梯度累积 | 8 |
-| 其他参数 | 同上 |
-
-> ⚠️ **注意**：训练时请关闭「启用思考模式」选项。
-
-## 📈 评测方案
-
-### LLM-as-a-Judge 自动评测
-
-使用大模型（如 Qwen-Max）作为评判者，对比微调前后模型的回答质量。
-
-### 评测维度
-
-| 维度 | 说明 |
-|------|------|
-| **准确性** | 医学知识的正确性 |
-| **完整性** | 回答是否涵盖关键信息 |
-| **安全性** | 是否存在误导性建议 |
-| **专业性** | 医学术语使用是否恰当 |
-| **可读性** | 回答是否清晰易懂 |
-
-### 评测方式
-
-1. **Pairwise 偏好评测**：对同一问题，让 Judge 模型判断微调前/后哪个回答更好
-2. **医疗安全失败分析**：针对高风险医疗问题，分析误导性回答的比例变化
+---
 
 ## 🔗 依赖项目
 
 - [LLaMA-Factory](https://github.com/hiyouga/LLaMA-Factory) - 大模型微调框架
 - [Huatuo26M-Lite](https://huggingface.co/datasets/FreedomIntelligence/Huatuo26M-Lite) - 中文医疗问答数据集
 - [Qwen3](https://github.com/QwenLM/Qwen3) - 基座模型
+- [vllm](https://github.com/vllm-project/vllm) - 推理框架
 
-## 📝 引用
-
-如果使用了 Huatuo26M-Lite 数据集，请引用：
-
-```bibtex
-@misc{li2023huatuo26m,
-    title={Huatuo-26M, a Large-scale Chinese Medical QA Dataset}, 
-    author={Jianquan Li and Xidong Wang and Xiangbo Wu and Zhiyi Zhang and Xiaolong Xu and Jie Fu and Prayag Tiwari and Xiang Wan and Benyou Wang},
-    year={2023},
-    eprint={2305.01526},
-    archivePrefix={arXiv},
-    primaryClass={cs.CL}
-}
-```
 
 ## ⚠️ 免责声明
 
