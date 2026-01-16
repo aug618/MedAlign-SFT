@@ -1,0 +1,11 @@
+### model
+model_name_or_path:  models  # 或你使用的基座模型
+adapter_name_or_path: saves/Qwen3-4B-Thinking/lora/train_2026-01-14-final/checkpoint-3000
+template:  qwen3_nothink  # 根据你训练时使用的模板
+trust_remote_code:  true
+
+### export
+export_dir: Qwen3-4B-Thinking-merged  # 合并后模型的输出目录
+export_size: 5
+export_device: auto
+export_legacy_format: false
